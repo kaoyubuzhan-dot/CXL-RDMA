@@ -30,6 +30,7 @@
         <button type="button" class="page-tab" data-page="kv"><i>04</i><span data-i18n="pKv">KV 资源</span><small>KV EXPLORER</small></button>
         <button type="button" class="page-tab" data-page="traffic"><i>05</i><span data-i18n="pTraffic">网络与访问</span><small>TRAFFIC</small></button>
         <button type="button" class="page-tab" data-page="compare"><i>06</i><span data-i18n="pCompare">方案对比</span><small>COMPARE</small></button>
+        <button type="button" class="page-tab" data-page="serving"><i>07</i><span>仿真机制</span><small>LLM SERVING</small></button>
       </nav>
 
       <div class="top-actions">
@@ -86,6 +87,9 @@
 
       <!-- 分析面板（Traffic / Compare 页使用） -->
       <div class="analysis" id="analysis" hidden></div>
+
+      <!-- LLMServingSim 工作流教学页：独立二维视图 -->
+      <div class="serving-view" id="serving-view" hidden></div>
 
       <div class="stage-hint" id="stage-hint">点击机架查看内部结构 · 点击 KV 查看访问画像</div>
       <div class="disclaimer">⚠ 所有容量、成本、时延与链路负载均为教学示意数据，非实测</div>
@@ -171,8 +175,10 @@
   <script src="./flow-scene.js?v=20261127_2"></script>
   <script src="./flow-page.js?v=20261127_2"></script>
   <link rel="stylesheet" href="./hardware-lab.css?v=20261128_2" />
+  <link rel="stylesheet" href="./serving-page.css?v=20261206_1" />
   <script src="./hardware-state.js?v=20261127_5"></script>
   <script src="./hardware-lab.js?v=20261128_2"></script>
+  <script src="./serving-page.js?v=20261206_1"></script>
   <script src="./app-controller.js?v=20261127_5"></script>
   <script>
     /* 启动遮罩：INITIALISING GEOMETRY 0 → 100% */

@@ -19,6 +19,7 @@
 | KV 生命周期 · 跨机架共享热点 | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=lc&lcsc=S3 |
 | 网络与访问 | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=traffic |
 | 方案对比 | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=compare |
+| LLMServingSim 仿真机制 | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=serving |
 
 ## 七个功能页
 
@@ -31,8 +32,11 @@
 | 05 网络与访问 | RDMA 访问路径、链路负载与拥塞分析 |
 | 06 三维生命周期 | 三维集群中的 KV 生命周期场景演示（S1–S6） |
 | 07 方案对比 | 全量 RDMA / 增量 CXL / 全量 CXL 三种部署方案对比 |
+| 仿真机制 | 二维可点击的请求到指标工作流；区分上游代码能力、可选开关、E1 实验记录待复核和 RICA 研究方案 |
 
 > 所有容量、成本、时延与链路负载均为教学示意数据，非实测；三维模型为通用工程重构，非厂商 CAD。
+
+“仿真机制”页依据 [LLMServingSim 请求生命周期](https://github.com/casys-kaist/LLMServingSim/blob/main/docs/docs/simulator/request-lifecycle.md)、[架构说明](https://github.com/casys-kaist/LLMServingSim/blob/main/docs/docs/simulator/architecture.mdx)、[连续批处理](https://github.com/casys-kaist/LLMServingSim/blob/main/docs/docs/simulator/scheduling/continuous-batching.md)和[集群配置](https://llmservingsim.ai/docs/reference/cluster-config)标注上游机制。`evidence/e1-20261130/` 保存找到的 16 服务器配置及当日静态审计存档；审计指出当时的仿真 rank 到物理端点映射不兼容，后续运行状态仍须核对新版源码和日志。本仓库没有连接 serving/ASTRA-Sim/NS-3 的运行接口。
 
 ## URL 参数（便于分享与演示）
 

@@ -1,0 +1,17 @@
+﻿server_id,instance_id,rank_id,endpoint_id,rack_id,role,cpu_count,gpu_count,local_dram_gib,global_controller
+0,0,0,0,0,prefill,1,1,256,controller-0
+1,1,1,1,0,prefill,1,1,256,controller-0
+2,2,2,2,0,decode,1,1,256,controller-0
+3,3,3,3,0,decode,1,1,256,controller-0
+4,4,4,4,1,prefill,1,1,256,controller-0
+5,5,5,5,1,prefill,1,1,256,controller-0
+6,6,6,6,1,decode,1,1,256,controller-0
+7,7,7,7,1,decode,1,1,256,controller-0
+8,8,8,8,2,prefill,1,1,256,controller-0
+9,9,9,9,2,prefill,1,1,256,controller-0
+10,10,10,10,2,decode,1,1,256,controller-0
+11,11,11,11,2,decode,1,1,256,controller-0
+12,12,12,12,3,prefill,1,1,256,controller-0
+13,13,13,13,3,prefill,1,1,256,controller-0
+14,14,14,14,3,decode,1,1,256,controller-0
+15,15,15,15,3,decode,1,1,256,controller-0

@@ -33,6 +33,13 @@
       window.__RENDER_FLOW__.renderAll();
       return;
     }
+    if (STATE.page === 'serving' && window.__SERVING_PAGE__) {
+      if (window.__GLUI__) { try { window.__GLUI__.sync(); } catch (e) {} }
+      if (window.__GLA__) { try { window.__GLA__.sync(); } catch (e) {} }
+      window.__SERVING_PAGE__.render();
+      return;
+    }
+    if (window.__SERVING_PAGE__) window.__SERVING_PAGE__.hide();
     // 场景状态栏
     updateStageHeader();
     updateScenarioLabel();
@@ -876,7 +883,7 @@
     // 支持 URL 参数指定初始页面/场景/KV，便于分享与测试
     const params = new URLSearchParams(location.search);
     const p = params.get('page');
-    if (p && ['run','overview','rack','kv','traffic','lc','compare'].includes(p)) STATE.page = p;
+    if (p && ['run','overview','rack','kv','traffic','lc','compare','serving'].includes(p)) STATE.page = p;
     if (p === 'lc' && window.__RENDER_LC__) { const lcs = params.get('lcsc'); if (lcs) STATE.lc = { scene: lcs, step: 0, playing: false }; }
     const hv = params.get('hwview');
     if (hv && ['dissect','physical','network','pipeline'].includes(hv)) STATE.hwView = hv;
