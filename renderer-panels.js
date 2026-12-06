@@ -452,8 +452,6 @@
     <div class="detail-section"><h4>其他操作 ACTIONS</h4>
       <button class="action-btn" data-act="evict" ${canEvict?'':'disabled'}>
         ⟲ 淘汰副本<b>释放 MHD 容量 · 原始 KV 保留在 RDMA Pool</b></button>
-      <button class="action-btn" data-act="trace">
-        ◎ 在 Traffic 页追踪访问路径<b>查看 RDMA / CXL 访问与副本路径动画</b></button>
     </div>
     <div class="note-box">热度、容量与访问分布均为<b>预设示意数据</b>；复制保留原始，迁移移动原始。</div>`;
   }

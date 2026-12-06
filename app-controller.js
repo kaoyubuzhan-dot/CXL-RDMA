@@ -14,7 +14,7 @@
 
   // ---------- 全量渲染 ----------
   APP.render = function () {
-    // 页面类名（用于布局差异，如 traffic 页分析面板分栏）
+    // 页面类名（用于各视图的独立布局）
     $('#app').setAttribute('data-page', STATE.page);
     if (STATE.page !== 'rack') syncRack3d();
     $('#app').setAttribute('data-v3d', STATE.view3d ? '1' : '0');
@@ -67,13 +67,12 @@
     } else {
       window.__RENDER_SVG__.renderCanvas();
     }
-    // traffic 页聚焦视图，避免 SVG 内容在分栏后被压得过小
+    // 各硬件视图的默认视窗
     const canvas = $('#canvas');
     if (canvas) {
       // 每个视图给一个贴合内容的默认视窗，等价于默认放大一档，小屏也能看清标注
       let vb = [0, 0, 1200, 720];
-      if (STATE.page === 'traffic') vb = [90, 130, 1020, 560];
-      else if (STATE.page === 'rack' && STATE.hwView === 'pipeline') vb = [26, 84, 1152, 628];
+      if (STATE.page === 'rack' && STATE.hwView === 'pipeline') vb = [26, 84, 1152, 628];
       else if (STATE.page === 'overview' && STATE.oview === '3d') vb = [22, 46, 1164, 652];
       if (window.__ZOOM__) { window.__ZOOM__.setBase(vb); window.__ZOOM__.apply(); }
       else canvas.setAttribute('viewBox', vb.join(' '));
@@ -214,27 +213,20 @@
       overview: ['CLUSTER TOPOLOGY · LEAF-SPINE RDMA', `4 RACKS · ${st.count} CXL RACKS · ${st.units} MHD · AVG ${S.fmtNs(m.avgNs)}`],
       rack: ['HARDWARE LAB · ' + ({dissect:'3D RACK ANATOMY',physical:'U-POSITION DOSSIER',network:'LEAF-SPINE',pipeline:'INFERENCE PIPELINE'}[STATE.hwView]||'3D RACK ANATOMY'),
              STATE.selectedRack + ' · ' + ({dissect:'机房 → 机架 → 设备 → 器件',physical:'U 位 / 端口 / CXL 连接',network:'RDMA + 机架内 CXL',pipeline:'GPU / HBM · KV 生命周期'}[STATE.hwView]||'')],
-      kv: ['KV CACHE DISTRIBUTION', 'CXL MHD vs RDMA POOL · 示意'],
-      traffic: ['RDMA ACCESS PATHS · LINK LOAD', 'SCENARIO ' + STATE.scenario],
-      compare: ['DEPLOYMENT COMPARISON', 'A / B / C 方案对比']
+      lc: ['KV LIFECYCLE', '场景演示']
     };
     const mm = map[STATE.page] || map.overview;
     $('#stage-state-text').textContent = mm[0];
     $('#stage-state-detail').textContent = mm[1];
-    $('#stage-hint').textContent = (STATE.page === 'kv') ? t('clickKv') : t('clickRack');
+    $('#stage-hint').textContent = t('clickRack');
   }
 
   // ---------- 页面切换 ----------
   APP.switchPage = function (page) {
+    if (!['run','overview','rack','lc','serving'].includes(page)) page = 'run';
     STATE.page = page;
     if (page === 'overview' && STATE.view3d === undefined) STATE.view3d = true;
     if (page !== 'overview') hideHeavy3d();
-    // 进入 KV 页或 Traffic 页且未选中 KV 时，默认选中当前场景焦点 KV（或 KV-003），
-    // 以便右侧立即展示画像、Traffic 页立即显示访问路径——这是本模拟器的核心展示点
-    if ((page === 'kv' || page === 'traffic') && !STATE.selectedKV) {
-      const sc = SCENARIOS.find(s=>s.id===STATE.scenario);
-      STATE.selectedKV = (sc && sc.focusKV) || 'KV-003';
-    }
     log('切换页面 → ' + page);
     APP.render();
     if (page === 'lc' && window.__RENDER_LC__) window.__RENDER_LC__.onEnter();
@@ -625,11 +617,6 @@
     } else if (act === 'setHotness') {
       STATE.kvRuntime[id].hotness = payload;
       commit(`${id} 热度 → ${{high:'高',mid:'中',low:'低'}[payload]}`);
-    } else if (act === 'trace') {
-      STATE.page = 'traffic';
-      log('追踪 ' + id + ' 的访问路径', true);
-      APP.render();
-      toast('已切换到 Traffic 页查看访问路径');
     }
   };
 
@@ -800,17 +787,8 @@
         <li><b>03 集群三维视图</b>：4 机架等轴测布局，可旋转、点击机架进入物理视图。</li>
         <li>从硬件库可一键部署/移除 CXL 子系统（CXL Switch + 共享 MHD）。</li>
       </ul>
-      <h3>交互式配置（其余页面）</h3>
-      <ul>
-        <li>左侧①区：逐个机架开关 CXL 部署、勾选接入节点、调 MHD 容量与接口。</li>
-        <li>左侧②区：调 KV 总容量、热度、本地/跨机架比例 —— 即时重算。</li>
-        <li>左侧③区 / 网络页：拥塞预设或单链路流量 —— 链路颜色/线宽变化。</li>
-        <li>KV 画像：复制（原创保留）/ 迁移（原创移动）/ 淘汰 / 热度切换。</li>
-        <li>方案对比：A/B/C 动态矩阵，可应用方案、保存自定义方案 D。</li>
-      </ul>
-      <p>任何配置改动后，<b>硬件视图 / 架构图、右侧档案、底部 KPI 会同步刷新</b>。</p>
-      <h3>五个页面</h3>
-      <p><code>01 集群总览</code> 拓扑与部署 · <code>02 机架解剖</code> 硬件拓扑工作台（物理/网络/三维） · <code>03 KV 资源</code> KV 画像与分布 · <code>04 网络与访问</code> RDMA 路径与链路负载 · <code>05 方案对比</code> 动态对比矩阵</p>
+      <h3>当前页面</h3>
+      <p><code>01 运行流程</code> 预设场景中的 KV 生命周期 · <code>02 集群总览</code> 拓扑与部署 · <code>03 机架解剖</code> 硬件工作台 · <code>04 仿真机制</code> LLMServingSim 工作流教学图。</p>
       <h3>重要说明</h3>
       <p>设备形态、U 位、端口与连接均为<b>逻辑示意</b>，不代表选定型号、真实尺寸或实际布线。所有容量、成本、时延、链路负载均为<b>教学示意值，非实测结果</b>。</p>
       <p style="color:var(--warn)">⚠ 场线与性能数值均不构成真实系统性能承诺。</p>`;
@@ -883,7 +861,7 @@
     // 支持 URL 参数指定初始页面/场景/KV，便于分享与测试
     const params = new URLSearchParams(location.search);
     const p = params.get('page');
-    if (p && ['run','overview','rack','kv','traffic','lc','compare','serving'].includes(p)) STATE.page = p;
+    if (p && ['run','overview','rack','lc','serving'].includes(p)) STATE.page = p;
     if (p === 'lc' && window.__RENDER_LC__) { const lcs = params.get('lcsc'); if (lcs) STATE.lc = { scene: lcs, step: 0, playing: false }; }
     const hv = params.get('hwview');
     if (hv && ['dissect','physical','network','pipeline'].includes(hv)) STATE.hwView = hv;
@@ -913,11 +891,6 @@
     }
     const kvp = params.get('kv');
     if (kvp && KVS.some(k=>k.id===kvp)) STATE.selectedKV = kvp;
-    if ((STATE.page === 'kv' || STATE.page === 'traffic') && !STATE.selectedKV) {
-      const sc = SCENARIOS.find(s=>s.id===STATE.scenario);
-      STATE.selectedKV = (sc && sc.focusKV) || 'KV-003';
-    }
-    if (STATE.page === 'kv' || STATE.page === 'traffic') APP.render();
     if (want3d && STATE.page === 'overview') APP.toggleOverview3d(true);
     const _st = S.cxlStats();
     log(`模拟器就绪 · 4 Racks · 16 Nodes · ${_st.count} CXL Racks · ${_st.units} MHD`);
