@@ -167,11 +167,19 @@
 .r5-btn-lab:hover{border-color:#a38bf2;color:#e6ddff;background:#1a1630}
 .r5-btn-lab i{color:#a38bf2}
 
-.r5-lab{display:none;position:absolute;right:18px;bottom:18px;z-index:7;width:min(432px,44vw);
+.r5-lab{display:none;position:absolute;right:18px;top:92px;bottom:18px;z-index:7;width:min(430px,45vw);
   background:linear-gradient(180deg,rgba(10,22,29,.97),rgba(8,17,23,.95));
-  border:1px solid rgba(120,170,190,.26);border-radius:10px;padding:12px 14px 13px;
-  box-shadow:0 18px 40px rgba(0,0,0,.5)}
-.rdma5-view.is-detail .r5-lab{display:block}
+  border:1px solid rgba(120,170,190,.26);border-radius:10px;padding:12px 14px 12px;
+  box-shadow:0 18px 40px rgba(0,0,0,.5);flex-direction:column;overflow:hidden}
+.rdma5-view.is-detail .r5-lab{display:flex}
+.r5-lab-top,.r5-lab h2,.r5-lab-tabs{flex:0 0 auto}
+
+.r5-detail-hint{display:none;position:absolute;left:18px;bottom:18px;z-index:7;
+  font:500 10.5px var(--cn);color:#9fb6c0;background:rgba(6,16,22,.8);
+  border:1px dashed rgba(120,170,190,.34);border-radius:8px;padding:7px 11px;max-width:min(38vw,430px);
+  line-height:1.55;backdrop-filter:blur(3px)}
+.rdma5-view.is-detail .r5-detail-hint{display:block}
+.r5-detail-hint b{color:#53e3c4;font-weight:600;margin-right:5px}
 .r5-lab-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
 .r5-lab-eyebrow{font:600 9px var(--mono);letter-spacing:.14em;color:#8bf0da}
 .r5-lab-back{font:600 10px var(--cn);color:#a8bfc8;background:#0b1a22;border:1px solid #243f49;
@@ -183,10 +191,66 @@
   border-radius:6px;padding:5px 8px}
 .r5-lab-tabs button:hover{border-color:#53e3c4;color:#dff3f0}
 .r5-lab-tabs button.is-active{color:#8bf0da;border-color:#53e3c4;background:rgba(83,227,196,.13)}
-.r5-lab-desc{margin:0;font-size:11px;line-height:1.64;color:#a6bdc7}
+.r5-lab-desc{margin:0 0 8px;font-size:11px;line-height:1.64;color:#a6bdc7;flex:0 0 auto}
 .r5-lab-desc b{color:#dff0f2;font-weight:600}
+
+/* ---------- 器件说明卡 ---------- */
+.r5-part{flex:0 0 auto;border:1px solid rgba(120,170,190,.22);border-radius:8px;
+  background:rgba(10,26,33,.72);padding:8px 10px 9px;margin-bottom:8px;max-height:38%;overflow:auto}
+.r5-part.is-empty{border-style:dashed;border-color:rgba(120,170,190,.26);background:rgba(9,20,26,.5)}
+.r5-part.is-empty p{margin:0;font-size:10.5px;line-height:1.66;color:#8ea6b0}
+.r5-part.is-empty b{color:#bfe6ef}
+.r5-part-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.r5-part-tag{font:600 9px var(--cn);font-style:normal;color:#0c1a20;background:#53e3c4;
+  border-radius:4px;padding:2px 6px;letter-spacing:.02em}
+.r5-part-idx{font:600 9px var(--mono);font-style:normal;color:#f0c98a;
+  border:1px solid rgba(240,180,106,.42);border-radius:4px;padding:2px 6px}
+.r5-part h3{margin:0 0 5px;font-size:12.5px;font-weight:600;color:#eaf6f7;display:flex;
+  align-items:baseline;gap:6px;flex-wrap:wrap}
+.r5-part h3 small{font:500 9px var(--mono);color:#7f9aa5;letter-spacing:.04em}
+.r5-part p{margin:0 0 5px;font-size:10.5px;line-height:1.66;color:#a6bdc7}
+.r5-part-note{color:#8bf0da!important;padding-left:8px;border-left:2px solid rgba(83,227,196,.5)}
+.r5-part-jump{margin-top:2px;font:600 10px var(--cn);color:#d9ecf1;background:#122731;
+  border:1px solid #2c505c;border-radius:6px;padding:4px 9px}
+.r5-part-jump:hover{border-color:#53e3c4;color:#eafaf7}
+
+/* ---------- 处理时序 ---------- */
+.r5-flow-cap{flex:0 0 auto;font:600 9.5px var(--mono);letter-spacing:.08em;color:#f0c98a;
+  margin:0 0 6px;display:flex;align-items:center;gap:6px}
+.r5-flow-cap:before{content:"";width:12px;height:1px;background:#f0c98a;opacity:.7}
+.r5-flow{flex:1 1 auto;min-height:0;overflow:auto;list-style:none;margin:0;padding:0 2px 0 0}
+.r5-flow li{display:flex;gap:6px;align-items:flex-start;padding:4px 6px;border-radius:7px;
+  border:1px solid transparent;cursor:pointer;transition:background .16s,border-color .16s}
+.r5-flow li:hover{background:rgba(83,227,196,.07);border-color:rgba(83,227,196,.24)}
+.r5-flow li>i{flex:0 0 18px;height:18px;border-radius:5px;background:#122731;border:1px solid #2c505c;
+  color:#9fb9c4;font:600 9.5px var(--mono);font-style:normal;display:flex;align-items:center;
+  justify-content:center;margin-top:1px}
+.r5-flow li>div{flex:1 1 auto;min-width:0}
+.r5-flow-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.r5-flow-h b{font:600 10px var(--cn);color:#dff0f4;line-height:1.45}
+.r5-flow-h u{flex:0 0 auto;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:600 8.5px var(--cn);color:#7f9aa5;text-decoration:none;
+  border:1px solid rgba(120,170,190,.2);border-radius:4px;padding:0 4px}
+.r5-flow li span{display:block;font:400 9.5px var(--cn);color:#8ba3ad;line-height:1.5;margin-top:1px}
+.r5-flow li.is-sel{background:rgba(83,227,196,.12);border-color:rgba(83,227,196,.55)}
+.r5-flow li.is-sel>i{background:#53e3c4;border-color:#53e3c4;color:#07171c}
+.r5-flow li.is-sel b{color:#eafaf7}
+.r5-flow li.is-sel .r5-flow-h u{color:#8bf0da;border-color:rgba(83,227,196,.45)}
 
 /* 剖面底板分区小字 */
 .r5-strip{position:absolute;transform:translate(-50%,-50%);opacity:0;transition:opacity .3s ease;
   font:600 9px var(--mono);letter-spacing:.2em;white-space:nowrap;pointer-events:none}
 .r5-strip[data-on="1"]{opacity:.68}
+
+/* 剖面标签：可点、选中高亮、其余弱化 */
+.rdma5-view.is-detail .r5-label.is-hit{pointer-events:auto;cursor:pointer}
+.rdma5-view.is-detail .r5-label.is-hit b{font-size:11px}
+.r5-label-more{display:none;position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);
+  font:600 8px var(--cn);font-style:normal;color:#0a1a20;background:#53e3c4;border-radius:3px;
+  padding:1px 4px;white-space:nowrap;text-decoration:none}
+.rdma5-view.is-detail .r5-label.is-hit:hover{border-color:#53e3c4;background:rgba(83,227,196,.16)}
+.rdma5-view.is-detail .r5-label.is-hit:hover .r5-label-more{display:block}
+.r5-label.is-sel{border-color:#53e3c4!important;background:rgba(83,227,196,.2)!important;
+  box-shadow:0 0 0 1px rgba(83,227,196,.35),0 6px 18px rgba(0,0,0,.45)}
+.r5-label.is-sel b{color:#eafaf7}
+.r5-label.is-mute{opacity:.42!important;filter:saturate(.45)}

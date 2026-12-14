@@ -100,10 +100,10 @@
     link: { p: [0, 13, 30], t: [0, 8.0, 1.2] },
     decode: { p: [23.5, 10.5, 17.5], t: [18, 2.6, 0] },
     // 网卡剖面（独立场景，单位与整机无关）
-    lab: { p: [1.0, 12.6, 17.2], t: [0, 0.9, 0] },
-    labA: { p: [-2.0, 10.4, 13.6], t: [-2.2, 0.9, -1.4] },
-    labB: { p: [-3.0, 10.0, 15.0], t: [-3.2, 0.8, 1.6] },
-    labC: { p: [2.0, 10.0, 15.0], t: [2.8, 0.8, 1.6] }
+    lab: { p: [3.4, 14.0, 22.4], t: [1.4, 0.4, 0] },
+    labA: { p: [1.8, 11.6, 18.2], t: [-1.4, 0.7, -1.2] },
+    labB: { p: [-0.4, 11.2, 18.6], t: [-2.2, 0.7, 1.4] },
+    labC: { p: [4.6, 11.2, 18.6], t: [1.8, 0.7, 1.4] }
   };
 
   var CLR = {
@@ -125,7 +125,11 @@
   var servers = {};
   var pickables = [];
   var worldObjs = [];   // 进网卡剖面时临时隐藏的整机场景对象
-  var detail = { on: false, phase: 0, t0: 0, group: null, parts: null };
+  var detail = { on: false, phase: 0, t0: 0, group: null, parts: null,
+    sel: null, hover: null, partMeshes: {}, partBox: {}, selBox: null, hovBox: null, selFill: null };
+  var ray = new T.Raycaster(), ndc = new T.Vector2();
+  var pointer = { x: 0, y: 0, inside: false };
+  var hoverTick = 0;
 
   /* ============================================================
    * 2. 通用构建工具
@@ -682,6 +686,16 @@
 
     var P = { mrTiles: [], qpTiles: [], sq: [], tx: [], rx: [], rq: [], cq: [], paths: {}, beads: {} };
     detail.parts = P;
+    detail.partMeshes = {};
+    detail.partBox = {};
+
+    // 给器件打标：之后点击 / 高亮 / 说明卡都按 part key 走
+    function tag(key, mesh) {
+      if (!mesh) return mesh;
+      mesh.userData.part = key;
+      (detail.partMeshes[key] = detail.partMeshes[key] || []).push(mesh);
+      return mesh;
+    }
 
     // ---------- 载板 ----------
     g.add(box(18, 0.22, 8.4, mat(0x10262e, { metalness: 0.3, roughness: 0.78 }), 0, 0.3, 0));
@@ -696,7 +710,7 @@
       g.add(edges(w, h, d, ec || 0x6fa3b2, 0.45).translateX(x).translateY(y).translateZ(z));
       return b;
     }
-    function slotGrid(x, z, cols, rows, gap, onColor) {
+    function slotGrid(x, z, cols, rows, gap, onColor, key) {
       var out = [];
       for (var r = 0; r < rows; r++) {
         for (var c = 0; c < cols; c++) {
@@ -704,6 +718,7 @@
             mat(0x17323c, { metalness: 0.25, emissive: onColor, ei: 0 }),
             x + (c - (cols - 1) / 2) * gap, 0.66, z + (r - (rows - 1) / 2) * gap);
           g.add(s);
+          if (key) tag(key, s);
           out.push(s);
         }
       }
@@ -718,74 +733,73 @@
 
     /* ===== 后排（z = -2.1）：控制 / 元数据链 ===== */
     // 金手指
-    body(0.9, 0.16, 6.2, mat(0x8a7b4a, { metalness: 0.5, roughness: 0.42, emissive: 0x3a3113, ei: 0.3 }),
-      -8.2, 0.46, 0, 0xc9b478);
+    tag('gold', body(0.9, 0.16, 6.2, mat(0x8a7b4a, { metalness: 0.5, roughness: 0.42, emissive: 0x3a3113, ei: 0.3 }),
+      -8.2, 0.46, 0, 0xc9b478));
     for (var f = 0; f < 15; f++) {
-      g.add(box(0.95, 0.2, 0.2, mat(0xa89454, { metalness: 0.6, roughness: 0.35 }), -8.2, 0.5, -2.9 + f * 0.4));
+      g.add(tag('gold', box(0.95, 0.2, 0.2, mat(0xa89454, { metalness: 0.6, roughness: 0.35 }), -8.2, 0.5, -2.9 + f * 0.4)));
     }
 
     // PCIe 接口控制器
-    body(1.7, 0.5, 2.4, mat(0x24454f, { metalness: 0.4, roughness: 0.55, emissive: 0x123e49, ei: 0.14 }),
-      -6.4, 0.72, -2.1, 0x7cc4d4);
+    tag('pcie', body(1.7, 0.5, 2.4, mat(0x24454f, { metalness: 0.4, roughness: 0.55, emissive: 0x123e49, ei: 0.14 }),
+      -6.4, 0.72, -2.1, 0x7cc4d4));
 
     // MR 表
-    body(2.0, 0.55, 2.7, mat(0x1a3d38, { metalness: 0.25, roughness: 0.6, emissive: 0x0e3730, ei: 0.14 }),
-      -4.1, 0.75, -2.1, 0x6fe0c8);
+    tag('mr', body(2.0, 0.55, 2.7, mat(0x1a3d38, { metalness: 0.25, roughness: 0.6, emissive: 0x0e3730, ei: 0.14 }),
+      -4.1, 0.75, -2.1, 0x6fe0c8));
     for (var m = 0; m < 4; m++) {
       var mt = box(0.32, 0.07, 2.1, mat(0x122a33, { metalness: 0.3, emissive: CLR.gpu, ei: 0 }),
         -4.75 + m * 0.44, 1.06, -2.1);
-      g.add(mt);
+      g.add(tag('mr', mt));
       P.mrTiles.push(mt);
     }
 
     // QP 上下文
-    body(2.0, 0.55, 2.7, mat(0x1e3350, { metalness: 0.3, roughness: 0.58, emissive: 0x152a4e, ei: 0.16 }),
-      -1.9, 0.75, -2.1, 0x9db8f0);
+    tag('qp', body(2.0, 0.55, 2.7, mat(0x1e3350, { metalness: 0.3, roughness: 0.58, emissive: 0x152a4e, ei: 0.16 }),
+      -1.9, 0.75, -2.1, 0x9db8f0));
     for (var q = 0; q < 4; q++) {
       var qt = box(0.32, 0.07, 2.1, mat(0x122a33, { metalness: 0.3, emissive: CLR.ctrl, ei: 0 }),
         -2.55 + q * 0.44, 1.06, -2.1);
-      g.add(qt);
+      g.add(tag('qp', qt));
       P.qpTiles.push(qt);
     }
 
     // 传输引擎
-    var eng = body(2.9, 0.78, 3.0, mat(0x27564d, { metalness: 0.2, roughness: 0.5, emissive: 0x1d6f60, ei: 0.22 }),
-      1.05, 0.88, -2.1, 0x9df0dc);
+    var eng = tag('eng', body(2.9, 0.78, 3.0, mat(0x27564d, { metalness: 0.2, roughness: 0.5, emissive: 0x1d6f60, ei: 0.22 }),
+      1.05, 0.88, -2.1, 0x9df0dc));
     P.engMat = eng.material;
     for (var e2 = 0; e2 < 5; e2++) {
       g.add(box(2.6, 0.03, 0.06, mat(0x5f9e94, { emissive: 0x2f8f7c, ei: 0.35 }), 1.05, 1.28, -3.1 + e2 * 0.5));
     }
 
     // MAC / PHY
-    body(1.5, 0.5, 2.4, mat(0x24525f, { metalness: 0.35, roughness: 0.5, emissive: 0x136273, ei: 0.16 }),
-      3.7, 0.72, -2.1, 0x8fe0f0);
+    tag('mac', body(1.5, 0.5, 2.4, mat(0x24525f, { metalness: 0.35, roughness: 0.5, emissive: 0x136273, ei: 0.16 }),
+      3.7, 0.72, -2.1, 0x8fe0f0));
 
     // 两个 QSFP 端口
     [-3.0, -1.2].forEach(function (cz) {
-      body(1.25, 0.7, 1.0, mat(0x3f6472, { metalness: 0.45, roughness: 0.42, emissive: 0x0e3540, ei: 0.18 }), 5.2, 0.82, cz, 0x9fd8e8);
-      g.add(box(0.35, 0.4, 0.55, mat(0x0d1a20, { metalness: 0.4 }), 5.75, 0.82, cz));
+      tag('qsfp', body(1.25, 0.7, 1.0, mat(0x3f6472, { metalness: 0.45, roughness: 0.42, emissive: 0x0e3540, ei: 0.18 }), 5.2, 0.82, cz, 0x9fd8e8));
+      g.add(tag('qsfp', box(0.35, 0.4, 0.55, mat(0x0d1a20, { metalness: 0.4 }), 5.75, 0.82, cz)));
     });
 
     /* ===== 前排（z = 2.3）：队列与缓冲 ===== */
-    body(2.5, 0.2, 2.5, mat(0x1a3b37, { metalness: 0.3, roughness: 0.6 }), -6.6, 0.5, 2.3, 0x6b9aa2);
-    P.sq = slotGrid(-6.6, 2.3, 4, 2, 0.56, CLR.cpu);
+    tag('sq', body(2.5, 0.2, 2.5, mat(0x1a3b37, { metalness: 0.3, roughness: 0.6 }), -6.6, 0.5, 2.3, 0x6b9aa2));
+    P.sq = slotGrid(-6.6, 2.3, 4, 2, 0.56, CLR.cpu, 'sq');
 
-    body(2.9, 0.2, 2.9, mat(0x1a3b37, { metalness: 0.3, roughness: 0.6 }), -3.4, 0.5, 2.3, 0x6b9aa2);
-    P.tx = slotGrid(-3.4, 2.3, 4, 2, 0.64, CLR.cpu);
+    tag('tx', body(2.9, 0.2, 2.9, mat(0x1a3b37, { metalness: 0.3, roughness: 0.6 }), -3.4, 0.5, 2.3, 0x6b9aa2));
+    P.tx = slotGrid(-3.4, 2.3, 4, 2, 0.64, CLR.cpu, 'tx');
 
-    body(2.9, 0.2, 2.9, mat(0x1b3348, { metalness: 0.3, roughness: 0.6 }), -0.1, 0.5, 2.3, 0x6b8fa2);
-    P.rx = slotGrid(-0.1, 2.3, 4, 2, 0.64, CLR.net);
+    tag('rx', body(2.9, 0.2, 2.9, mat(0x1b3348, { metalness: 0.3, roughness: 0.6 }), -0.1, 0.5, 2.3, 0x6b8fa2));
+    P.rx = slotGrid(-0.1, 2.3, 4, 2, 0.64, CLR.net, 'rx');
 
-    body(2.5, 0.2, 2.5, mat(0x1b3348, { metalness: 0.3, roughness: 0.6 }), 3.2, 0.5, 2.3, 0x6b8fa2);
-    P.rq = slotGrid(3.2, 2.3, 4, 2, 0.56, 0x9db8f0);
+    tag('rq', body(2.5, 0.2, 2.5, mat(0x1b3348, { metalness: 0.3, roughness: 0.6 }), 3.2, 0.5, 2.3, 0x6b8fa2));
+    P.rq = slotGrid(3.2, 2.3, 4, 2, 0.56, 0x9db8f0, 'rq');
 
-    body(1.8, 0.2, 1.8, mat(0x1b3348, { metalness: 0.3, roughness: 0.6 }), 5.7, 0.5, 2.3, 0x6b8fa2);
-    P.cq = slotGrid(5.7, 2.3, 2, 2, 0.58, 0x9db8f0);
+    tag('cq', body(1.8, 0.2, 1.8, mat(0x1b3348, { metalness: 0.3, roughness: 0.6 }), 5.7, 0.5, 2.3, 0x6b8fa2));
+    P.cq = slotGrid(5.7, 2.3, 2, 2, 0.58, 0x9db8f0, 'cq');
 
     // doorbell 门铃
-    body(0.72, 0.34, 0.72, mat(0x3a2f52, { metalness: 0.4, roughness: 0.45, emissive: 0x3a2f7a, ei: 0.45 }),
-      -8.2, 0.55, 2.3, 0xb79bf0);
-    P.doorbell = g.children[g.children.length - 2];
+    P.doorbell = tag('doorbell', body(0.72, 0.34, 0.72, mat(0x3a2f52, { metalness: 0.4, roughness: 0.45, emissive: 0x3a2f7a, ei: 0.45 }),
+      -8.2, 0.55, 2.3, 0xb79bf0));
 
     /* ===== 连线 ===== */
     guide('pcie2mr', [[-5.55, 0.95, -2.1], [-4.95, 1.0, -2.1]], CLR.ctrl, 0.035, 0.4);
@@ -842,6 +856,98 @@
     var l2 = new T.PointLight(0xe6fbf5, 0.95, 30, 2);
     l2.position.set(4.5, 7.5, 6.0);
     g.add(l2);
+
+    // 选中 / 悬停的线框（单位立方体按器件包围盒缩放，随父组隐藏）
+    function partWire(color, op) {
+      var w = new T.LineSegments(
+        new T.EdgesGeometry(new T.BoxGeometry(1, 1, 1)),
+        new T.LineBasicMaterial({ color: color, transparent: true, opacity: op })
+      );
+      w.visible = false;
+      w.renderOrder = 4;
+      g.add(w);
+      return w;
+    }
+    detail.hovBox = partWire(0xcfeaff, 0.28);
+    detail.selBox = partWire(CLR.gpu, 0.85);
+
+    // 选中器件的半透明体积，比线框更醒目
+    detail.selFill = new T.Mesh(new T.BoxGeometry(1, 1, 1),
+      new T.MeshBasicMaterial({ color: CLR.gpu, transparent: true, opacity: 0.1, depthWrite: false }));
+    detail.selFill.visible = false;
+    detail.selFill.renderOrder = 3;
+    g.add(detail.selFill);
+  }
+
+  /* ---- 器件包围盒（懒计算，供高亮框使用）---- */
+  function partBox(key) {
+    if (detail.partBox[key]) return detail.partBox[key];
+    var ms = detail.partMeshes[key];
+    if (!ms || !ms.length) return null;
+    var b = new T.Box3();
+    for (var i = 0; i < ms.length; i++) {
+      ms[i].updateMatrixWorld(true);
+      b.expandByObject(ms[i]);
+    }
+    if (b.isEmpty()) return null;
+    b.expandByScalar(0.1);
+    detail.partBox[key] = b;
+    return b;
+  }
+
+  function fitPartWire(ln, key) {
+    var b = partBox(key);
+    if (!b) { ln.visible = false; return; }
+    b.getCenter(ln.position);
+    b.getSize(cam._size || (cam._size = new T.Vector3()));
+    ln.scale.set(Math.max(0.25, cam._size.x), Math.max(0.25, cam._size.y), Math.max(0.25, cam._size.z));
+    ln.visible = true;
+  }
+
+  function labPickList() {
+    var out = [];
+    Object.keys(detail.partMeshes).forEach(function (k) {
+      var ms = detail.partMeshes[k];
+      for (var i = 0; i < ms.length; i++) out.push(ms[i]);
+    });
+    return out;
+  }
+
+  // 悬停 → 线框 + 手型光标（体块内任意位置都算）
+  function doHover() {
+    var el = renderer.domElement;
+    if (!pointer.inside) return;
+    var r = el.getBoundingClientRect();
+    ndc.x = ((pointer.x - r.left) / r.width) * 2 - 1;
+    ndc.y = -((pointer.y - r.top) / r.height) * 2 + 1;
+    ray.setFromCamera(ndc, camera);
+    var hit = ray.intersectObjects(labPickList(), false);
+    var k = hit.length ? hit[0].object.userData.part : null;
+    if (k !== detail.hover) {
+      detail.hover = k || null;
+      el.style.cursor = k ? 'pointer' : '';
+    }
+  }
+
+  function syncDetailBoxes() {
+    if (!detail.selBox) return;
+    if (detail.sel) {
+      fitPartWire(detail.selBox, detail.sel);
+      detail.selBox.material.opacity = 0.6 + 0.35 * Math.abs(Math.sin(state.time * 3.2));
+      if (detail.selFill) {
+        detail.selFill.visible = detail.selBox.visible;
+        detail.selFill.position.copy(detail.selBox.position);
+        detail.selFill.scale.copy(detail.selBox.scale);
+        detail.selFill.material.opacity = 0.07 + 0.06 * Math.abs(Math.sin(state.time * 3.2));
+      }
+    } else {
+      detail.selBox.visible = false;
+      if (detail.selFill) detail.selFill.visible = false;
+    }
+    if (detail.hovBox) {
+      if (!detail.hover || detail.hover === detail.sel) detail.hovBox.visible = false;
+      else fitPartWire(detail.hovBox, detail.hover);
+    }
   }
 
   /* ============================================================
@@ -897,35 +1003,41 @@
   /* ============================================================
    * 4.1 网卡剖面的部件标签
    * ============================================================ */
-  function addLabLabel(text, cls, pos, off, phases, sub) {
+  function addLabLabel(text, cls, pos, off, phases, sub, part) {
     var el = document.createElement('div');
-    el.className = 'r5-label ' + (cls || '');
-    el.innerHTML = '<b>' + text + '</b>' + (sub ? '<small>' + sub + '</small>' : '');
+    el.className = 'r5-label is-hit ' + (cls || '');
+    el.innerHTML = '<b>' + text + '</b>' + (sub ? '<small>' + sub + '</small>' : '') +
+      '<u class="r5-label-more">点我</u>';
     el.setAttribute('data-on', '0');
+    if (part) {
+      el.setAttribute('data-part', part);
+      el.addEventListener('click', function (e) { e.stopPropagation(); selectPart(part); });
+    }
     root.querySelector('#r5-labels').appendChild(el);
     labLabels.push({
-      el: el, off: off || [0, 0, 0], when: phases || null,
+      el: el, off: off || [0, 0, 0], when: phases || null, part: part || null,
       anchor: function () { return new T.Vector3(pos[0], pos[1], pos[2]); }
     });
   }
 
   function buildLabLabels() {
-    addLabLabel('PCIe 金手指', 'is-dim', [-8.2, 0.95, 0], [-0.4, 1.1, 0], [0], '主机 MMIO / DMA 入口');
-    addLabLabel('MR 表 · Memory Region Table', 'is-teal', [-4.1, 1.25, -2.1], [-0.4, 1.15, 0], [0, 1],
-      'rkey / 起始地址 / 长度 / 权限 —— MR 注册写这里');
-    addLabLabel('QP 上下文', 'is-purple', [-1.9, 1.25, -2.1], [-0.2, 1.75, 0], [0, 1],
-      'QPS：RESET→INIT→RTR→RTS · 目标 QPN / PSN');
-    addLabLabel('传输引擎', 'is-teal', [1.05, 1.45, -2.1], [1.6, 0.8, 0], [1, 2],
-      '生成 / 解析 RDMA 包 · PSN 校验 · 请求匹配');
-    addLabLabel('MAC + PHY', 'is-blue', [3.7, 1.15, -2.1], [1.1, 0.0, 0], [2, 3], '编码 / CRC / SerDes');
-    addLabLabel('QSFP28 ×2 · 100G', 'is-blue', [5.2, 1.35, -3.0], [1.5, 1.1, 0], [2, 3], '出 / 入端口');
+    addLabLabel('PCIe 金手指', 'is-dim', [-8.2, 0.95, 0], [-0.4, 1.1, 0], [0, 3], '主机 MMIO / DMA 入口', 'gold');
+    addLabLabel('PCIe 控制器', 'is-dim', [-6.4, 1.15, -2.1], [-1.2, 0.9, 0], [0, 1], '寄存器 / DMA 翻译', 'pcie');
+    addLabLabel('MR 表', 'is-teal', [-4.1, 1.25, -2.1], [-0.4, 1.35, 0], [0, 1, 3],
+      'rkey / 地址区间 / 长度 / 权限', 'mr');
+    addLabLabel('QP 上下文', 'is-purple', [-1.9, 1.25, -2.1], [0.6, 1.9, 0], [0, 1, 3],
+      'QPS：RESET→INIT→RTR→RTS', 'qp');
+    addLabLabel('传输引擎', 'is-teal', [1.05, 1.45, -2.1], [1.9, 0.75, 0], [1, 2, 3],
+      '拼包 / 解析 / PSN 校验', 'eng');
+    addLabLabel('MAC + PHY', 'is-blue', [3.7, 1.15, -2.1], [1.2, -0.35, 0], [2, 3], '编码 / CRC / SerDes', 'mac');
+    addLabLabel('QSFP28 ×2 · 100G', 'is-blue', [5.2, 1.35, -3.0], [1.8, 1.2, 0], [2, 3], '出 / 入端口', 'qsfp');
 
-    addLabLabel('doorbell', 'is-purple', [-8.2, 1.0, 2.3], [-1.9, 0.0, 0], [2], '主机通知「有新 WQE」');
-    addLabLabel('SQ 发送队列', 'is-amber', [-6.6, 1.15, 2.3], [0.2, 1.7, 0], [2], 'WQE 在这里排队等发送');
-    addLabLabel('发送缓冲 TX', 'is-amber', [-3.4, 1.15, 2.3], [0.6, 2.2, 0], [2], '待发报文按序暂存 · 发送缓冲区');
-    addLabLabel('接收缓冲 RX', 'is-blue', [-0.1, 1.15, 2.3], [0, 1.5, 0], [3], '报文先落这里 · 接收缓冲区');
-    addLabLabel('RQ 接收队列', 'is-blue', [3.2, 1.15, 2.3], [0, 1.0, 0], [3], '每条 WRITE 对应一个 RQ WQE');
-    addLabLabel('CQ 完成队列', 'is-blue', [5.7, 1.15, 2.3], [1.7, 1.3, 0], [3], 'CQE 通知主机：写完成');
+    addLabLabel('doorbell', 'is-purple', [-8.2, 1.0, 2.3], [-2.1, 0.15, 0], [2], '主机通知「有新 WQE」', 'doorbell');
+    addLabLabel('SQ 发送队列', 'is-amber', [-6.6, 1.15, 2.3], [0.2, 1.7, 0], [2], 'WQE 在这里排队等发送', 'sq');
+    addLabLabel('发送缓冲 TX', 'is-amber', [-3.4, 1.15, 2.3], [0.6, 2.3, 0], [2], '待发报文按序暂存', 'tx');
+    addLabLabel('接收缓冲 RX', 'is-blue', [-0.1, 1.15, 2.3], [0.1, 1.5, 0], [3], '报文先落这里', 'rx');
+    addLabLabel('RQ 接收队列', 'is-blue', [3.2, 1.15, 2.3], [0.2, 1.0, 0], [3], '每条 WRITE 对应一个 WQE', 'rq');
+    addLabLabel('CQ 完成队列', 'is-blue', [5.7, 1.15, 2.3], [1.9, 1.4, 0], [3], 'CQE 通知主机：写完成', 'cq');
   }
 
   /* ============================================================
@@ -1264,7 +1376,8 @@
 
   function updateLabels() {
     if (detail.on) {
-      placeLabels(labLabels, 14, 14);
+      // 右侧面板占 ~450px，标签别滑到它底下
+      placeLabels(labLabels, 24, W > 1000 ? 462 : 24);
     } else {
       var w = W;
       placeLabels(labels, w > 900 ? 240 : 12, w > 900 ? 120 : 12);
@@ -1299,8 +1412,11 @@
       syncSegs();
     }
 
-    if (detail.on) animateLab();
-    else animate(dt);
+    if (detail.on) {
+      animateLab();
+      syncDetailBoxes();
+      if ((hoverTick++ % 3) === 0) doHover();
+    } else animate(dt);
     updateCamera(dt);
     renderer.render(scene, camera);
     updateLabels();
@@ -1361,6 +1477,9 @@
         '</div>' +
         '<button type="button" class="r5-reset" id="r5-reset">重播</button>' +
       '</div>' +
+      '<div class="r5-detail-hint">' +
+        '<b>可点</b> 三维器件 · 器件标签 · 右侧时序步骤 → 看它是什么、在时序里第几步做什么' +
+      '</div>' +
       '<div class="r5-lab" id="r5-lab">' +
         '<div class="r5-lab-top">' +
           '<span class="r5-lab-eyebrow">NIC INTERNALS · RNIC 剖面</span>' +
@@ -1368,12 +1487,15 @@
         '</div>' +
         '<h2>一块 RNIC 里：MR / QP 在哪登记，报文在哪排队</h2>' +
         '<div class="r5-lab-tabs">' +
-          '<button type="button" data-phase="0">① MR 注册表</button>' +
-          '<button type="button" data-phase="1">② QP 上下文</button>' +
-          '<button type="button" data-phase="2">③ 发送 SQ → TX</button>' +
-          '<button type="button" data-phase="3">④ 接收 RX → RQ</button>' +
+          '<button type="button" data-phase="0">① MR 注册</button>' +
+          '<button type="button" data-phase="1">② QP 建链</button>' +
+          '<button type="button" data-phase="2">③ 发送</button>' +
+          '<button type="button" data-phase="3">④ 接收</button>' +
         '</div>' +
         '<p class="r5-lab-desc" id="r5-lab-desc"></p>' +
+        '<div class="r5-part is-empty" id="r5-part"></div>' +
+        '<div class="r5-flow-cap" id="r5-flow-cap"></div>' +
+        '<ol class="r5-flow" id="r5-flow"></ol>' +
       '</div>';
 
     // 绑定
@@ -1415,6 +1537,23 @@
     var labOpen = root.querySelector('#r5-lab-open');
     if (labOpen) labOpen.addEventListener('click', openDetail);
     root.querySelector('#r5-lab-back').addEventListener('click', closeDetail);
+    var flowEl = root.querySelector('#r5-flow');
+    if (flowEl) flowEl.addEventListener('click', function (e) {
+      var li = e.target.closest ? e.target.closest('li[data-part]') : null;
+      if (li) selectPart(li.getAttribute('data-part'));
+    });
+    var pcEl = root.querySelector('#r5-part');
+    if (pcEl) pcEl.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-jump]') : null;
+      if (!b) return;
+      var ph = +b.getAttribute('data-jump');
+      detail.phase = ph;
+      detail.t0 = state.time;
+      syncDetail();
+      syncLabLabels();
+      syncDetailBoxes();
+      focusTo(['labA', 'labA', 'labB', 'labC'][ph] || 'lab', true);
+    });
     root.querySelectorAll('#r5-lab [data-phase]').forEach(function (b) {
       b.addEventListener('click', function () {
         detail.phase = +b.getAttribute('data-phase');
@@ -1475,6 +1614,115 @@
   /* ============================================================
    * 10.1 网卡剖面：进入 / 退出 / 相位切换
    * ============================================================ */
+  /* ---- 器件说明：点一下就知道「这是啥、干什么的」---- */
+  var PARTS = {
+    gold: {
+      cn: 'PCIe 金手指', en: 'PCIe Edge Connector', tag: '主机接口', home: 0,
+      what: '网卡插在主机 PCIe 槽上的电接口。寄存器访问（MMIO）和 DMA 读写都从这里进出。',
+      note: 'WQE、doorbell、CQE 全在主机 DRAM 里，网卡靠这条口子去读去写。'
+    },
+    pcie: {
+      cn: 'PCIe 接口控制器', en: 'PCIe Controller', tag: '主机接口', home: 1,
+      what: '把 PCIe 事务翻译成芯片内部的总线访问：主机写寄存器、网卡发 DMA。',
+      note: '它是网卡进出主机内存的唯一门；这里排队，就是「等总线」。'
+    },
+    mr: {
+      cn: 'MR 表', en: 'Memory Region Table', tag: '内存注册', home: 0,
+      what: '每条一项：rkey（对端可用的钥匙）+ 起始地址 + 长度 + 读写权限。',
+      note: '注册一次复用 32 次——每条 WRITE 只带 rkey + offset，不带完整地址。'
+    },
+    qp: {
+      cn: 'QP 上下文', en: 'Queue Pair Context', tag: '连接状态', home: 1,
+      what: '一条 RDMA 连接的全部状态：QPS、目标 QPN、PSN、SQ / RQ 的指针。',
+      note: '状态 RESET → INIT → RTR → RTS，只有到 RTS 才允许发 WRITE。'
+    },
+    eng: {
+      cn: '传输引擎', en: 'Transport Engine', tag: '协议处理', home: 2,
+      what: '生成与解析 RDMA 包：取 WQE、拼 BTH / RETH、算 PSN、校验、匹配 RQ。',
+      note: '发送侧把 WQE 变成报文；接收侧把报文变回一次内存写。'
+    },
+    mac: {
+      cn: 'MAC + PHY', en: 'MAC / SerDes PHY', tag: '链路层', home: 2,
+      what: '加帧头、CRC、64/66B 编码，再交给 SerDes 串行化送到光模块。',
+      note: 'CRC 错的包在这里就被丢掉，不会占用 RX 缓冲。'
+    },
+    qsfp: {
+      cn: 'QSFP28 光口 ×2', en: 'QSFP28 Port', tag: '物理端口', home: 3,
+      what: '100G 光模块插槽，一进一出（也可双口聚合）。',
+      note: '报文真正离开 / 进入网卡的地方，也是 NS-3 链路的端点。'
+    },
+    doorbell: {
+      cn: 'doorbell 寄存器', en: 'Doorbell Register', tag: '通知机制', home: 2,
+      what: '主机写完 WQE 后往这里写一个值，网卡才知道「队列里多了活」。',
+      note: '网卡平时不轮询主机内存，靠这个门铃触发取 WQE。'
+    },
+    sq: {
+      cn: 'SQ 发送队列', en: 'Send Queue', tag: '排队点 ①', home: 2,
+      what: 'WQE（工作请求）按序排列，每条写着「发到哪、发什么、发多长」。',
+      note: '发送缓冲 TX 满时 WQE 就停在这里等——源端排队就发生在这。'
+    },
+    tx: {
+      cn: '发送缓冲 TX', en: 'TX Buffer', tag: '发送缓冲区', home: 2,
+      what: '已生成、待上线的报文按序暂存，等 MAC 一条条串行发出。',
+      note: '满 → 背压回 SQ；这里堆得越高，端到端延迟越大。'
+    },
+    rx: {
+      cn: '接收缓冲 RX', en: 'RX Buffer', tag: '接收缓冲区', home: 3,
+      what: '报文从端口进来先落这里，此刻数据还在网卡上、没进主机内存。',
+      note: '多源同时写同一目标时 RX 先满，后来的包在端口前排队——fanin 那 264 μs 就排在这。'
+    },
+    rq: {
+      cn: 'RQ 接收队列', en: 'Receive Queue', tag: '排队点 ②', home: 3,
+      what: '每条 WRITE 对应一个 RQ WQE，里面写着「写到哪、写多长、用哪个 rkey」。',
+      note: '引擎按 PSN 找到对应 WQE 才能 DMA；找不到就先在 RX 里等。'
+    },
+    cq: {
+      cn: 'CQ 完成队列', en: 'Completion Queue', tag: '完成通知', home: 3,
+      what: '每完成一次写，放一条 CQE（状态 + 实际字节数 + 对应 WQE）。',
+      note: '主机轮询或中断收到 CQE，才知道「这一层 KV 真的落地了」。'
+    }
+  };
+
+  /* ---- 四个相位的处理时序：先做什么、后做什么 ---- */
+  var FLOWS = [
+    { cap: 'MR 注册时序 · 只在建连时做一次',
+      steps: [
+        { p: 'gold', t: '主机钉住要暴露的内存', d: '驱动先分配并 pin 住（不可换页），拿到物理地址区间' },
+        { p: 'pcie', t: '驱动写 MR 表项', d: '经 BAR 下发 rkey、起始地址、长度、读写权限' },
+        { p: 'mr', t: 'MR 表登记生效', d: '4 条表项写入完成，把一个 rkey 返回给上层' },
+        { p: 'eng', t: 'rkey 交给传输引擎用', d: '之后每条 WRITE 的 RETH 头只带 rkey + 偏移，对端按 key 校验权限' }
+      ] },
+    { cap: '建链时序 · 三次握手到 RTS',
+      steps: [
+        { p: 'qp', t: '创建 QP，先停在 RESET', d: '此时既不能发也不能收，只是有了一个上下文' },
+        { p: 'qp', t: '软件改到 INIT → RTR', d: 'INIT 允许收；RTR 允许发，但 PSN 还没对齐' },
+        { p: 'eng', t: '发 REQ，对端回 REP', d: '交换 QPN、PSN、rkey 能力，报文经 MAC / 光口出入' },
+        { p: 'qsfp', t: '握手报文走端口', d: 'REQ 出去、REP 回来，走的就是后面搬 KV 的那条链路' },
+        { p: 'qp', t: '进 RTS，数据才允许出队', d: 'PSN 对齐之后，WRITE 才能从 SQ 被取走' }
+      ] },
+    { cap: '发送时序 · 源端网卡里的一跳一跳',
+      steps: [
+        { p: 'gold', t: '主机把 WQE 写进 SQ', d: 'opcode + 远端地址 / rkey + 本地数据地址 + 长度' },
+        { p: 'doorbell', t: '敲 doorbell', d: '往寄存器写队尾指针，网卡知道有新活' },
+        { p: 'sq', t: 'WQE 在 SQ 里排队', d: '按序等发送窗口；TX 满时整条就卡在这一步' },
+        { p: 'eng', t: '引擎取 WQE、拼 RDMA WRITE', d: 'BTH + RETH + payload，并算出 PSN' },
+        { p: 'tx', t: '进发送缓冲 TX', d: '按序暂存，等 MAC 串行发出' },
+        { p: 'mac', t: 'MAC 加 CRC、编码', d: '64/66B 编码 + FCS 校验字段' },
+        { p: 'qsfp', t: '从光口发出，进 NS-3', d: '这一步之后才轮到网络那一段 FCT' }
+      ] },
+    { cap: '接收时序 · 报文到达网卡之后（重点）',
+      steps: [
+        { p: 'qsfp', t: '报文从光口进来', d: '这就是「到达网卡」的 t0' },
+        { p: 'mac', t: 'PHY 解码 + CRC 校验', d: '校验不过的包直接丢，不占接收缓冲' },
+        { p: 'rx', t: '先落接收缓冲 RX', d: '数据此刻还在网卡上，主机内存一个字都没改' },
+        { p: 'qp', t: '按 QPN 查 QP 上下文', d: '确认这条连接已在 RTS，且 PSN 连续没缺包' },
+        { p: 'rq', t: '按 PSN 匹配 RQ 里的 WQE', d: '拿到「写到哪、写多长」；匹配不上就继续在 RX 里等' },
+        { p: 'eng', t: 'DMA 写入主机 / GPU 内存', d: '一步到位写 2 MiB 的 KV 层，CPU 完全不参与' },
+        { p: 'cq', t: '写一条 CQE 进 CQ', d: '主机轮询或中断才知道这一层到了' },
+        { p: 'gold', t: '主机侧看到完成', d: '发逐层 Ready，Decode 才能接着算下一层' }
+      ] }
+  ];
+
   var LAB_DESC = [
     '<b>MR 注册</b>不搬数据，只在 <b>MR 表</b>里登记一条：rkey / 起始地址 / 长度 / 权限。之后 32 条 WRITE 全用这个 rkey 直接写对端内存，不再逐块申请。',
     '<b>QP 上下文</b>保存这条通信的状态与目标 QPN / PSN。建链时状态依次走过 <b>RESET → INIT → RTR → RTS</b>，走到 RTS 才允许发 WRITE；握手请求从传输引擎经 MAC 出端口。',
@@ -1486,6 +1734,8 @@
     labLabels.forEach(function (l) {
       var on = detail.on && (!l.when || l.when.indexOf(detail.phase) >= 0);
       l.el.setAttribute('data-on', on ? '1' : '0');
+      l.el.classList.toggle('is-sel', !!detail.sel && l.part === detail.sel);
+      l.el.classList.toggle('is-mute', !!detail.sel && !!l.part && l.part !== detail.sel);
     });
   }
 
@@ -1497,6 +1747,72 @@
     });
     var d = box.querySelector('#r5-lab-desc');
     if (d) d.innerHTML = LAB_DESC[detail.phase] || '';
+    renderPartCard();
+    renderFlow();
+  }
+
+  var PHASE_MARK = ['①', '②', '③', '④'];
+
+  /* 选中器件 → 说明卡 */
+  function renderPartCard() {
+    var el = root.querySelector('#r5-part');
+    if (!el) return;
+    var p = PARTS[detail.sel];
+    if (!p) {
+      el.className = 'r5-part is-empty';
+      el.innerHTML = '<p>点击三维里的<b>任一器件</b>、或下方的<b>时序步骤</b>、或器件旁的标签，' +
+        '这里会说明它是<b>什么部件</b>、在这条时序里<b>第几步</b>做什么。</p>';
+      return;
+    }
+    var steps = FLOWS[detail.phase].steps, idx = -1;
+    for (var i = 0; i < steps.length; i++) if (steps[i].p === detail.sel) { idx = i; break; }
+    var jump = '';
+    if (p.home != null && p.home !== detail.phase) {
+      jump = '<button type="button" class="r5-part-jump" data-jump="' + p.home + '">' +
+        '看它在相位 ' + PHASE_MARK[p.home] + ' 做什么 →</button>';
+    }
+    el.className = 'r5-part';
+    el.innerHTML =
+      '<div class="r5-part-top">' +
+        '<i class="r5-part-tag">' + p.tag + '</i>' +
+        (idx >= 0 ? '<i class="r5-part-idx">本相位时序 · 第 ' + (idx + 1) + ' 步</i>' : '') +
+      '</div>' +
+      '<h3>' + p.cn + '<small>' + p.en + '</small></h3>' +
+      '<p>' + p.what + '</p>' +
+      '<p class="r5-part-note">' + p.note + '</p>' + jump;
+  }
+
+  /* 当前相位的处理时序 */
+  function renderFlow() {
+    var ol = root.querySelector('#r5-flow');
+    if (!ol) return;
+    var f = FLOWS[detail.phase];
+    var cap = root.querySelector('#r5-flow-cap');
+    if (cap) cap.textContent = f.cap;
+    ol.innerHTML = f.steps.map(function (st, i) {
+      var p = PARTS[st.p] || {};
+      var cls = (detail.sel === st.p ? ' class="is-sel"' : '');
+      return '<li data-part="' + st.p + '"' + cls + '>' +
+        '<i>' + ('0' + (i + 1)).slice(-2) + '</i>' +
+        '<div><div class="r5-flow-h"><b>' + st.t + '</b><u>' + (p.cn || '') + '</u></div>' +
+        '<span>' + st.d + '</span></div></li>';
+    }).join('');
+  }
+
+  /* 选中一个器件（三维点击 / 标签点击 / 时序点击都走这里） */
+  function selectPart(key) {
+    if (!PARTS[key]) return;
+    detail.sel = key;
+    syncLabLabels();
+    renderPartCard();
+    renderFlow();
+    var ol = root.querySelector('#r5-flow');
+    var sel = ol && ol.querySelector('li.is-sel');
+    if (sel && (sel.offsetTop < ol.scrollTop || sel.offsetTop + sel.offsetHeight > ol.scrollTop + ol.clientHeight)) {
+      ol.scrollTop = Math.max(0, sel.offsetTop - ol.clientHeight / 2);
+    }
+    if (!detail.hover || detail.hover === key) { detail.hover = null; if (detail.hovBox) detail.hovBox.visible = false; }
+    syncDetailBoxes();
   }
 
   function openDetail() {
@@ -1508,6 +1824,8 @@
     syncPlayBtn();
     worldObjs.forEach(function (o) { if (o) o.visible = false; });
     detail.group.visible = true;
+    detail.sel = null;
+    detail.hover = null;
     root.classList.add('is-detail');
     var h1 = root.querySelector('.r5-head h1');
     if (h1) h1.textContent = '网卡剖面 · RNIC 内部构成';
@@ -1515,6 +1833,7 @@
     if (eb) eb.textContent = 'NIC INTERNALS · EXPLODED VIEW';
     syncDetail();
     syncLabLabels();
+    syncDetailBoxes();
     labels.forEach(function (l) { l.el.setAttribute('data-on', '0'); });
     focusTo('lab', true);
   }
@@ -1522,6 +1841,11 @@
   function closeDetail() {
     if (!detail.on) return;
     detail.on = false;
+    detail.sel = null;
+    detail.hover = null;
+    if (detail.selBox) detail.selBox.visible = false;
+    if (detail.hovBox) detail.hovBox.visible = false;
+    renderer.domElement.style.cursor = '';
     root.classList.remove('is-detail');
     var h1 = root.querySelector('.r5-head h1');
     if (h1) h1.textContent = '两节点 KV 传输 · 三维逐跳';
@@ -1563,10 +1887,17 @@
     controls.maxPolarAngle = Math.PI * 0.495;
     controls.target.set(VIEWS.overview.t[0], VIEWS.overview.t[1], VIEWS.overview.t[2]);
 
-    // 点击机器 → 聚焦
-    var ray = new T.Raycaster();
-    var ndc = new T.Vector2();
+    // 点击机器 → 聚焦；剖面内点击器件 → 说明卡
     var down = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointermove', function (e) {
+      pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true;
+    });
+    renderer.domElement.addEventListener('pointerleave', function () {
+      pointer.inside = false;
+      detail.hover = null;
+      renderer.domElement.style.cursor = '';
+      if (detail.hovBox) detail.hovBox.visible = false;
+    });
     renderer.domElement.addEventListener('pointerdown', function (e) {
       down.x = e.clientX; down.y = e.clientY;
     });
@@ -1576,14 +1907,21 @@
       ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
       ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
       ray.setFromCamera(ndc, camera);
-      var hit = ray.intersectObjects(pickables, false);
-      if (hit.length) {
-        var obj = hit[0].object;
-        // 点网卡 → 打开网卡剖面
-        if (obj.userData.nicPart) { openDetail(); return; }
-        var f = obj.userData.focus;
-        if (f) focusTo(f, true);
+      var list = detail.on ? labPickList() : pickables;
+      var hit = ray.intersectObjects(list, false);
+      if (!hit.length) {
+        if (detail.on) { detail.sel = null; syncLabLabels(); syncDetail(); syncDetailBoxes(); }
+        return;
       }
+      var obj = hit[0].object;
+      if (detail.on) {
+        if (obj.userData.part) selectPart(obj.userData.part);
+        return;
+      }
+      // 点网卡 → 打开网卡剖面
+      if (obj.userData.nicPart) { openDetail(); return; }
+      var f = obj.userData.focus;
+      if (f) focusTo(f, true);
     });
 
     // Esc 退出剖面
@@ -1635,8 +1973,11 @@
           // ?labu=0.8 可把剖面动画定格在某个进度（截图 / 讲解用）
           var lu = parseFloat(sp.get('labu'));
           if (lu >= 0 && lu <= 1) detail.t0 = state.time - lu * 6.8;
+          var pk = sp.get('part');
+          if (pk && PARTS[pk]) detail.sel = pk;
           syncDetail();
           syncLabLabels();
+          syncDetailBoxes();
           API.snap(['labA', 'labA', 'labB', 'labC'][ph]);
         } else {
           API.snap('lab');
