@@ -9,6 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23040a0f'/%3E%3Crect x='10' y='14' width='18' height='14' rx='2' fill='none' stroke='%2353e3c4' stroke-width='2'/%3E%3Crect x='36' y='14' width='18' height='14' rx='2' fill='none' stroke='%235f9fe8' stroke-width='2'/%3E%3Crect x='10' y='36' width='18' height='14' rx='2' fill='none' stroke='%235f9fe8' stroke-width='2'/%3E%3Crect x='36' y='36' width='18' height='14' rx='2' fill='none' stroke='%2353e3c4' stroke-width='2'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css?v=20261127_2" />
   <link rel="stylesheet" href="./flow.css?v=20261127_2" />
+  <link rel="stylesheet" href="./rdma5.css?v=20261214_1" />
 </head>
 <body>
   <div class="app" id="app">
@@ -28,6 +29,7 @@
         <button type="button" class="page-tab" data-page="overview"><i>02</i><span data-i18n="pOverview">集群总览</span><small>OVERVIEW</small></button>
         <button type="button" class="page-tab" data-page="rack"><i>03</i><span data-i18n="pRack">机架解剖</span><small>RACK ANATOMY</small></button>
         <button type="button" class="page-tab" data-page="serving"><i>04</i><span>仿真机制</span><small>LLM SERVING</small></button>
+        <button type="button" class="page-tab" data-page="rdma5"><i>05</i><span>两节点传输</span><small>NODE 2 NODE 3D</small></button>
       </nav>
 
       <div class="top-actions">
@@ -87,6 +89,9 @@
 
       <!-- LLMServingSim 工作流教学页：独立二维视图 -->
       <div class="serving-view" id="serving-view" hidden></div>
+
+      <!-- 05 / 两节点 KV 传输全过程：独立 Three.js 三维视图 -->
+      <div class="rdma5-view" id="rdma5-view" hidden></div>
 
       <div class="stage-hint" id="stage-hint">点击机架查看内部结构 · 点击 KV 查看访问画像</div>
       <div class="disclaimer">⚠ 所有容量、成本、时延与链路负载均为教学示意数据，非实测</div>
@@ -177,6 +182,7 @@
   <script src="./hardware-lab.js?v=20261128_2"></script>
   <script src="./serving-sim-engine.js?v=20261206_2"></script>
   <script src="./serving-page.js?v=20261206_2"></script>
+  <script src="./rdma5.js?v=20261214_1"></script>
   <script src="./app-controller.js?v=20261127_5"></script>
   <script>
     /* 启动遮罩：INITIALISING GEOMETRY 0 → 100% */

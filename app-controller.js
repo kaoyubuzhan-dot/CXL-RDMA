@@ -33,6 +33,14 @@
       window.__RENDER_FLOW__.renderAll();
       return;
     }
+    if (STATE.page === 'rdma5' && window.__RDMA5__) {
+      if (window.__GLUI__) { try { window.__GLUI__.sync(); } catch (e) {} }
+      if (window.__GLA__) { try { window.__GLA__.sync(); } catch (e) {} }
+      if (window.__SERVING_PAGE__) window.__SERVING_PAGE__.hide();
+      window.__RDMA5__.render();
+      return;
+    }
+    if (window.__RDMA5__) window.__RDMA5__.hide();
     if (STATE.page === 'serving' && window.__SERVING_PAGE__) {
       if (window.__GLUI__) { try { window.__GLUI__.sync(); } catch (e) {} }
       if (window.__GLA__) { try { window.__GLA__.sync(); } catch (e) {} }
@@ -223,7 +231,7 @@
 
   // ---------- 页面切换 ----------
   APP.switchPage = function (page) {
-    if (!['run','overview','rack','lc','serving'].includes(page)) page = 'run';
+    if (!['run','overview','rack','lc','serving','rdma5'].includes(page)) page = 'run';
     STATE.page = page;
     if (page === 'overview' && STATE.view3d === undefined) STATE.view3d = true;
     if (page !== 'overview') hideHeavy3d();
@@ -861,7 +869,7 @@
     // 支持 URL 参数指定初始页面/场景/KV，便于分享与测试
     const params = new URLSearchParams(location.search);
     const p = params.get('page');
-    if (p && ['run','overview','rack','lc','serving'].includes(p)) STATE.page = p;
+    if (p && ['run','overview','rack','lc','serving','rdma5'].includes(p)) STATE.page = p;
     if (p === 'lc' && window.__RENDER_LC__) { const lcs = params.get('lcsc'); if (lcs) STATE.lc = { scene: lcs, step: 0, playing: false }; }
     const hv = params.get('hwview');
     if (hv && ['dissect','physical','network','pipeline'].includes(hv)) STATE.hwView = hv;
