@@ -18,11 +18,13 @@
 | 机架解剖 · 三维 | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rack&hwview=threeD |
 | KV 生命周期 · 跨机架共享热点 | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=lc&lcsc=S3 |
 | LLMServingSim 仿真机制 | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=serving |
-| 两节点 KV 传输 · 三维逐跳 | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rdma5 |
-| 同上 · 直接跳到第 5 步（进网络） | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rdma5&stage=5 |
-| 同上 · 网卡剖面（NIC 内部器件） | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rdma5&lab=1 |
-| 同上 · 剖面定格到「接收缓冲 RX → RQ」 | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rdma5&lab=1&phase=3 |
-| 同上 · 直接选中「接收缓冲 RX」 | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rdma5&lab=1&phase=3&part=rx |
+| 两节点传输 · 三维双节点硬件实验室 | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rdma5 |
+| 同上 · RDMA WRITE：DMA 读取源端 DRAM | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rdma5&mode=write&step=4&paused=0 |
+| 同上 · RDMA READ：KV 数据从 B 返回 A | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rdma5&mode=read&step=8&paused=0 |
+| 同上 · 并发竞争（5 条 Flow 争用一块 RNIC） | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rdma5&mode=conc&paused=0 |
+| 同上 · 进入 Server A 的网卡内部（七大功能区） | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rdma5&nic=1 |
+| 同上 · 网卡内部 · RDMA WRITE 运行态（DMA 读源内存） | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rdma5&nic=1&nicmode=write&nstep=4&nt=0.5&paused=0 |
+| 同上 · 网卡内部 · 选中 DMA Engine 看职责卡 | https://kaoyubuzhan-dot.github.io/CXL-RDMA/?page=rdma5&nic=1&module=dma |
 
 ## 当前页面
 
@@ -32,7 +34,7 @@
 | 02 集群总览 | 4 机架 Leaf-Spine RDMA 拓扑、CXL 部署形态、平面/立体切换 |
 | 03 机架解剖 | 42U 机柜的 2D 物理 / 网络拓扑，以及可旋转缩放的 **Three.js 三维**解剖（透明壳 / 整机 / 剖切 / 拆解 / 仅 CXL，含部件装配树与技术档案） |
 | 04 仿真机制 | 二维可点击的请求到指标工作流；区分上游代码能力、可选开关、E1 实验记录待复核和 RICA 研究方案 |
-| 05 两节点传输 | **两台服务器的三维内部解剖 + 逐跳 KV 传输**：Controller 选点 → Prefill 在 GPU HBM 算出 KV → GPU 直连 / CPU 中转两条片内路径 → 网卡 MR 注册与 QP 建立 → NS-3 leaf 交换机 → 目标网卡接收队列 → 落进 Decode 的 DRAM 块。8 步可单步或连播，六个机位（总览 / Prefill / 源网卡 / 网络 / D1 接收网卡 / Decode）；**点任意一块网卡（或点「网卡剖面」）可进入独立的 RNIC 内部剖面**：PCIe 金手指 → MR 表 → QP 上下文 → 传输引擎 → MAC/PHY → QSFP，以及 SQ / 发送缓冲 TX / 接收缓冲 RX / RQ / CQ 的排队过程，四个相位分别演示 MR 注册、QP 四态、发送入队、接收落地。**剖面上每个器件都可点**（体块、器件标签、右侧时序任一步）：点中后器件给出脉动线框 + 说明卡（这是什么部件 / 干什么 / 关键点 / 在当前时序第几步），同时右侧列出该相位的**处理时序**（到达网卡后先做什么、后做什么） |
+| 05 两节点传输 | **3D 双节点硬件实验室**：左侧 Server A（请求发起端）、右侧 Server B（远端内存节点），中间 RDMA 网络。每台服务器是剖开的三维机箱——GPU / CPU / DRAM / PCIe 交换、抬起的 RNIC 板卡（队列、内存保护、DMA、传输引擎、TX、RX、CQ 芯片）与网络端口；KV 以 3D 数据块沿「DRAM → PCIe → RNIC → 端口 → 网络 → 对端 RNIC → 对端 DRAM」流动，当前工作的器件点亮并由悬浮标签标出「器件名 + 当前动作」。顶部四种模式：**初始化 / RDMA WRITE（8 步）/ RDMA READ（12 步：蓝色请求 A→B，橙色 KV 数据 B→A）/ 并发竞争**（5 条 Flow 争用同一块 RNIC 的 TX / RX：黄色排队等待、紫色正在服务、绿色链路传输，教学参数、非实测）。底部播放条可播放 / 暂停 / 单步 / 重置，时间线任一步可直接点。**点击任一服务器上的 RNIC 进入 3D 网卡内部**：网卡抬起、外壳揭开，呈现七大逻辑功能区 + 网络接口（PCIe 接口 / 控制与队列管理 / 内存保护 / DMA 引擎 / RDMA 传输引擎 / TX 处理 / RX 处理 / 网络接口；逻辑布局，非真实芯片物理版图），点任一模块看「职责 + 当前任务 / 数据来源 / 执行状态」卡，并可切到 RDMA WRITE / READ（各 11 / 12 步）观看模块接力与内部时间线 |
 
 另有三维 KV 生命周期演示，可通过 `?page=lc&lcsc=S3` 打开。
 
@@ -50,11 +52,16 @@
 | `cxl` / `units` | 指定 CXL 机架与每机架 MHD 数 | `?cxl=R1,R3&units=2` |
 | `stage` | 运行流程页直接跳到某阶段（编号或 id） | `?stage=access` · `?stage=5` |
 | `flowsc` | 运行流程页指定场景 | `?stage=decide&flowsc=S3` |
-| `stage`（在 `page=rdma5` 下） | 05 页直接跳到某一步（1–8 或步骤 id） | `?page=rdma5&stage=5` · `?page=rdma5&stage=mrqp` |
-| `lab`（在 `page=rdma5` 下） | 直接进入网卡剖面 | `?page=rdma5&lab=1` |
-| `phase`（配合 `lab=1`） | 剖面相位 0–3：MR 表 / QP 上下文 / 发送 / 接收 | `?page=rdma5&lab=1&phase=3` |
-| `labu`（配合 `lab=1`） | 把剖面动画定格在 0–1 的某个进度（讲解、截图用） | `?page=rdma5&lab=1&phase=3&labu=0.8` |
-| `part`（配合 `lab=1`） | 直接选中某个器件并展开说明卡 | `?page=rdma5&lab=1&phase=3&part=rx` |
+| `mode`（在 `page=rdma5` 下） | 05 页世界场景模式：`write` / `read` / `conc` | `?page=rdma5&mode=write` |
+| `step`（配合 `mode=write/read`） | 跳到第几步：WRITE 1–8，READ 1–12 | `?page=rdma5&mode=read&step=8` |
+| `t`（配合 `step`） | 把当前步骤定格在 0–1 的某个进度（讲解、截图用） | `?page=rdma5&mode=write&step=4&t=0.55` |
+| `view`（在世界场景） | 机位：`overview` / `A` / `B` / `net` | `?page=rdma5&mode=write&view=A` |
+| `nic`（在 `page=rdma5` 下） | 直接进入网卡内部视图（`1` 或 `A` / `B`） | `?page=rdma5&nic=1` · `?page=rdma5&nic=B` |
+| `nicmode`（配合 `nic`） | 网卡内部模式：`write` / `read`（缺省为内部结构） | `?page=rdma5&nic=1&nicmode=read` |
+| `nstep` / `nt`（配合 `nicmode`） | 网卡内部第几步（WRITE 1–11，READ 1–12）与步骤内进度 0–1 | `?page=rdma5&nic=1&nicmode=write&nstep=4&nt=0.5` |
+| `module`（配合 `nic`） | 直接选中某个模块并展开职责卡：`pcie` / `qm` / `mp` / `dma` / `te` / `tx` / `rx` / `net` | `?page=rdma5&nic=1&module=dma` |
+| `view=straight` / `explode=0`（配合 `nic`） | 合拢外壳的俯视机位 | `?page=rdma5&nic=1&view=straight` |
+| `paused=0` | 用链接打开后直接自动播放（缺省停在当前步） | `?page=rdma5&mode=conc&paused=0` |
 
 ## 本地运行
 
@@ -92,6 +99,12 @@ git push
 
 05 页（`rdma5.js` / `rdma5.css`）沿用同一套接入方式：独立 view 容器 + `window.__RDMA5__`，由 `app-controller.js` 的白名单与渲染分支挂载；三维标签用 HTML 层做屏空间投影，相机为 OrbitControls + 机位补间。
 
-网卡剖面是同一场景里的第二组对象（默认 `visible = false`），进入时隐藏整机、显示剖面并把标签切到 `labLabels`，退出时反向恢复；剖面自带两盏点光，随父组隐藏不参与整机渲染。
+05 页内部结构（v2 重构）：
 
-剖面的器件元信息集中在 `PARTS`（14 个器件：cn / en / tag / what / note / home 相位），处理时序集中在 `FLOWS`（4 个相位各 4–8 步，每步绑定一个器件）。三维器件通过 `tag(key, mesh)` 打 `userData.part`，点击 / 悬停 / 选中高亮都按这个 key 走，包围盒懒计算后用一个单位线框缩放定位，不额外增加渲染对象。
+- **两组场景对象同处一个 `THREE.Scene`**：`worldGroup`（服务器 / 网络 / 数据流 / 并发 Flow）与 `labGroup`（网卡内部实验台），靠 `visible` 切换，共用一个渲染循环与相机补间（`tweenCam` / `camJump`）。渲染器沿用 `LinearEncoding` + `NoToneMapping`。
+- **点亮系统 `HL`**：按 key 注册对象（世界：`A.cpu` / `B.dram` / `net.sw` …；网卡：`pcie` / `qm.sq` / `dma.rd` / `te.op` / `rx.buf` / `lk:pcie-qm` …），每帧把高亮度 `k` 缓动到目标值，再对自发光颜色 / 强度、线框与光斑透明度做插值；文字贴片带 `userData.noHL` 不参与染色。
+- **数据流**：`buildWorldPaths` / `addLabPath` 用 `CatmullRomCurve3` 生成路径与发光管，`buildFlows` 为每条路径生成 `block`（KV 数据块）/ `packet`（网络报文）/ `bead`（控制信号珠），`updateFlows` 按「顺序穿过」或「循环流动」计算位置并让路径管同步亮起。
+- **剧本状态机**：世界场景 `WRITE_STEPS`（8 步）/ `READ_STEPS`（12 步，`ph: req | data` 区分请求与数据返回两段）、网卡内部 `NIC_WRITE`（11 步）/ `NIC_READ`（12 步，每步带 `side: local | remote`、点亮模块与子件、内部路径与说明）。新增 / 修改一步只需改数据表。
+- **并发竞争**：`CONC_CFG` 给出可配置教学参数（TX / RX 单次服务时长、链路时长、Flow 到达间隔），`concStep` 用离散事件推进 5 条 Flow 的 `pending → txwait → tx → net → rxwait → rx → done`，`concLayout` 决定每块是黄色排队、紫色服务中、绿色传输中还是白色完成。
+- **HTML 覆盖层**：当前器件用 `.r5-callout`（名字 + 动作）+ SVG 引线（`#r5-leaders`）指向 3D 锚点，标注与模块名标签会自动避让右侧说明面板、底栏以及彼此；网卡视图的模块标签可点。
+- **拾取**：`worldPick` 上 `userData.pick` 区分 `nic`（进入网卡内部）与 `srv`（切到 Server A / B 机位）；`labPick` 上 `userData.mod` 选中模块并推近相机、弹出职责卡。
